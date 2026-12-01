@@ -1,6 +1,7 @@
 import hmac
 import json
 import subprocess
+import traceback
 from contextlib import asynccontextmanager
 import sys
 import threading
@@ -8,13 +9,19 @@ import time
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ats, auth, config, db, discovery, mailer, pipeline, profiles
-from .auth import current_user
-from .config import ROOT
+# Vercel may load this file directly (not as app.main), so use absolute imports with the project root on sys.path
+_ROOT = Path(__file__).resolve().parent.parent
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+from app import ats, auth, config, db, discovery, mailer, pipeline, profiles  # noqa: E402
+from app.auth import current_user  # noqa: E402
+from app.config import ROOT  # noqa: E402
 
 STATIC = Path(__file__).parent / "static"
 _login_fail: dict[str, list[float]] = {}
@@ -41,7 +48,11 @@ def _daily_discovery():
 
 @asynccontextmanager
 async def lifespan(_app):
-    db.init()
+    if not config.SETUP_ERRORS:
+        try:
+            db.init()
+        except Exception as e:
+            config.SETUP_ERRORS.append(f"Can't connect to the database: {type(e).__name__}: {str(e)[:200]}")
     if not config.ON_VERCEL:   # serverless: no background threads; cron endpoints do this work
         mailer.start_worker()
         threading.Thread(target=_daily_discovery, daemon=True).start()
@@ -49,6 +60,23 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="JobPilot", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def setup_guard(request: Request, call_next):
+    """Missing configuration -> a readable setup page instead of a 500."""
+    if config.SETUP_ERRORS:
+        items = "".join(f"<li>{e}</li>" for e in config.SETUP_ERRORS)
+        if request.url.path.startswith("/api") or request.url.path == "/healthz":
+            return JSONResponse({"ok": False, "setup_errors": config.SETUP_ERRORS}, status_code=503)
+        return HTMLResponse(f"""<html><body style="font-family:system-ui;background:#0e0f11;color:#e8e6e1;padding:40px;max-width:720px">
+<h2>JobPilot needs setup</h2><ul>{items}</ul>
+<p>Vercel → your project → Settings → Environment Variables, then redeploy.</p></body></html>""", status_code=503)
+    try:
+        return await call_next(request)
+    except Exception as e:  # log the real error to Vercel's runtime logs, show something useful
+        traceback.print_exc()
+        return JSONResponse({"detail": f"Server error: {type(e).__name__}: {str(e)[:200]}"}, status_code=500)
 
 
 # ---------- scheduled jobs (Vercel Cron / external cron) ----------
@@ -77,7 +105,7 @@ def cron_discover(authorization: str | None = Header(default=None), key: str | N
 @app.get("/healthz")
 def healthz():
     db.one("SELECT 1 x")
-    return {"ok": True}
+    return {"ok": True, "database": "postgres" if db.PG else "sqlite"}
 
 
 @app.get("/")
