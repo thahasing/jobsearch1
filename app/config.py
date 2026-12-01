@@ -44,14 +44,19 @@ ALLOW_SIGNUP = os.getenv("ALLOW_SIGNUP", "1") == "1"
 MAX_SEARCH_QUERIES_PER_USER = int(os.getenv("MAX_SEARCH_QUERIES_PER_USER", "3"))
 
 
+SETUP_ERRORS: list[str] = []
+
+
 def _secret() -> str:
     """Server secret for encrypting users' Gmail app passwords. Generated once, kept in data/."""
     s = os.getenv("SECRET_KEY")
     if s:
         return s
     if ON_VERCEL:
-        # a generated key would differ per serverless instance and break every saved Gmail password
-        raise RuntimeError("Set the SECRET_KEY environment variable in Vercel (Settings → Environment Variables).")
+        # a generated key would differ per serverless instance and break every saved Gmail password,
+        # so on Vercel it must come from the environment. Don't crash: the app shows a setup page instead.
+        SETUP_ERRORS.append("SECRET_KEY is not set. Generate one with: openssl rand -base64 48")
+        return "missing-secret-key"
     f = STATE / ".secret_key"
     if not f.exists():
         f.write_text(secrets.token_urlsafe(48))
@@ -60,6 +65,9 @@ def _secret() -> str:
 
 
 SECRET_KEY = _secret()
+if ON_VERCEL and not (os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL")):
+    SETUP_ERRORS.append("DATABASE_URL is not set. Add Neon Postgres under Storage (it sets this for you). "
+                        "Without it every user and resume would vanish between requests.")
 
 
 def load_default_boards() -> dict:
