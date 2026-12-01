@@ -1,0 +1,57 @@
+# MASTER PROFILE: the ONLY source of truth for every resume generated for you.
+# The tailoring engine reorders and rephrases what's here. It can NEVER add a skill, tool,
+# number or claim that isn't in this file. The first bullet of each role stays pinned on top.
+
+name: Your Name
+contact:
+  email: you@example.com
+  phone: "+91 90000 00000"
+  location: Bengaluru, India
+  linkedin: linkedin.com/in/yourname
+  github: ""
+  portfolio: ""
+
+headlines:            # job titles you can honestly claim; the tailor picks the closest per job
+  - Data Analyst
+
+summary_facts:        # 2-4 short true statements used in the summary
+  - Built dashboards used by the sales team weekly
+
+experience:
+  - id: job1
+    company: Company Name
+    title: Your Title
+    location: City
+    start: Jan 2025
+    end: Present
+    bullets:
+      - id: j1b1
+        text: Your strongest achievement, with a number if you have one
+      - id: j1b2
+        text: Another achievement
+
+projects:
+  - id: p1
+    name: Project Name
+    tech: [Python, SQL]
+    text: What it does and the result
+
+education:
+  - school: University Name
+    degree: B.Tech, Computer Science
+    year: "2025"
+
+certifications: []
+
+skills:               # only skills you can defend in an interview; the scorer credits only these
+  Languages: [Python, SQL]
+  Tools: [Excel, Tableau]
+
+languages_spoken: [English]
+
+application_defaults: # typed into common application form fields
+  first_name: Your
+  last_name: Name
+  current_location: Bengaluru
+  notice_period: Immediate
+  years_experience: "1"

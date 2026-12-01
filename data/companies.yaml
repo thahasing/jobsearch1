@@ -1,0 +1,12 @@
+# Default company job boards every user gets (each user can add more in Settings).
+# The slug is the last part of the careers URL:
+#   job-boards.greenhouse.io/<slug>   jobs.lever.co/<slug>   jobs.ashbyhq.com/<slug>
+# Public APIs: no scraping, no keys. "Check boards" in Settings shows which slugs work.
+greenhouse:
+  - stripe
+  - databricks
+  - rubrik
+lever:
+  - cred
+ashby:
+  - sarvam

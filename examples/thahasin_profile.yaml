@@ -1,0 +1,113 @@
+# MASTER PROFILE — the ONLY source of truth for every resume the app generates.
+# The tailoring engine can reorder and rephrase what's here. It can NEVER add a skill,
+# tool, number or claim that isn't in this file. Edit freely; keep everything true.
+# Fill the TODOs, and replace the draft bullets with your real ones.
+
+name: Thahasin Gandluri
+contact:
+  email: TODO@gmail.com
+  phone: "+91 TODO"
+  location: Bengaluru, India
+  linkedin: linkedin.com/in/TODO
+  github: github.com/TODO
+  portfolio: thahasinportfolio.netlify.app
+
+# Used for the summary line; the tailor picks the closest fit per job
+headlines:
+  - AI Data Engineer
+  - Data Engineer
+  - AI/ML Engineer
+  - Data Analyst
+
+summary_facts:
+  - Led a team of AI data engineers at ZigZag AI
+  - Delivered client projects end to end and converted every client into a paying client
+  - Builds production data pipelines, LLM applications and analytics dashboards
+
+experience:
+  - id: zigzag
+    company: ZigZag AI
+    title: AI Data Engineer (Team Lead)
+    location: Bengaluru
+    start: Nov 2025
+    end: Nov 2026
+    bullets:
+      - id: z1
+        text: Led the AI data engineering team, owning delivery of client projects end to end and converting every client into a paying customer
+      - id: z2
+        text: Built a custom MCP server that creates data pipelines automatically, cutting manual pipeline setup
+      - id: z3
+        text: Built computer-vision analytics dashboards on plant camera feeds for manufacturing clients, reaching at least 95% accuracy
+      - id: z4
+        text: Built agentic workflows with LangGraph, Pydantic, RAG and vector databases, including A2A agent communication
+      - id: z5
+        text: Deployed workloads on AWS (EKS, Lambda) with Terraform and contributed to infrastructure cost cutting
+      - id: z6
+        text: Set up the analytics and data stack with Metabase, Airbyte, PostHog and Klaviyo
+  - id: sisa
+    company: SISA Infosec
+    title: AI/ML Engineer Intern
+    location: Bengaluru
+    start: TODO
+    end: TODO
+    bullets:
+      - id: s1
+        text: Built and tested ML components; tracked work and test cases in Jira and TestRail
+      - id: s2
+        text: Wrote test automation scripts to validate model and application behaviour
+  - id: derbi
+    company: DERBI Foundation
+    title: Web Developer
+    location: Bengaluru
+    start: TODO
+    end: TODO
+    bullets:
+      - id: d1
+        text: Built web applications for a medical-device and healthcare-technology organisation using React and Next.js
+
+projects:
+  - id: p1
+    name: Energy Intelligence Engine
+    tech: [Python, Scrapy, NLP, PostgreSQL]
+    text: Scrapes and parses SEC EDGAR filings with an NLP pipeline into PostgreSQL for energy market intelligence
+  - id: p2
+    name: Liver Cirrhosis Stage Predictor
+    tech: [Python, Machine Learning]
+    text: ML model reaching 94.3% accuracy on Mayo Clinic PBC data; published at IEEE AMCAI 2025, Valenciennes, France
+  - id: p3
+    name: Solace — Mental Wellness Companion
+    tech: [Next.js, Claude API, LLM]
+    text: Full-stack conversational wellness app built on Next.js and the Claude API
+  - id: p4
+    name: Email Assistant
+    tech: [Python, Gmail API, OAuth2]
+    text: Gmail assistant that reads, triages and drafts replies via the Gmail API with OAuth2
+
+education:
+  - school: Dayananda Sagar University, Bengaluru
+    degree: B.Tech, Computer Science (Data Science)
+    year: "2025"
+
+certifications:
+  - Software Testing / QA — University of Minnesota (Coursera)
+
+# Every skill you can defend in an interview. The scorer only credits these.
+skills:
+  Languages: [Python, SQL, Golang, JavaScript, TypeScript]
+  Data Engineering: [ETL, Data Pipelines, Data Warehousing, Airbyte, Hive, PostgreSQL, Data Modeling]
+  AI / ML: [Machine Learning, NLP, LLM, RAG, LangGraph, Pydantic, Vector Databases, MCP, A2A, Statistics, Information Retrieval, Computer Vision]
+  Cloud & DevOps: [AWS, EKS, Lambda, Terraform, Docker, KVM, OpenVZ]
+  Backend & Web: [FastAPI, React, Next.js, Rails, REST APIs]
+  Analytics & BI: [Tableau, Metabase, Qlik Sense, PostHog, Excel, Pivot Tables, Excel Macros]
+  Tools: [Git, Jira, TestRail, Zoho CRM, Workday, Klaviyo, Gumloop]
+  CS Fundamentals: [Data Structures, Algorithms, System Design, Low-Level Design, Distributed Systems]
+
+languages_spoken: [English, Hindi, Telugu, Tamil, Kannada, Urdu]
+
+# Default answers the apply assistant types into common form fields
+application_defaults:
+  first_name: Thahasin
+  last_name: Gandluri
+  current_location: Bengaluru
+  notice_period: Immediate
+  years_experience: "1"

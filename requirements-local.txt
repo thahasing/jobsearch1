@@ -1,0 +1,3 @@
+# Local extras: the browser autofill assistant (not used on Vercel)
+-r requirements.txt
+playwright>=1.44

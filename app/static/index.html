@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>JobPilot</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0e0f11; --panel:#17191c; --line:#2a2d32; --text:#e8e6e1; --mute:#8b8f96; --acc:#d4ff3a; --bad:#ff6b5b; --mid:#ffc24a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 Inter, system-ui, sans-serif; }
+  header { display:flex; align-items:center; gap:24px; padding:16px 28px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; letter-spacing:-.3px; } h1 span, .logo span { color:var(--acc); }
+  nav button { background:none; border:0; color:var(--mute); font:inherit; padding:6px 10px; cursor:pointer; border-radius:6px; }
+  nav button.on { color:var(--text); background:var(--panel); }
+  #status { margin-left:auto; font-size:12px; color:var(--mute); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:4px; background:var(--bad); } .dot.ok { background:var(--acc); }
+  main { padding:24px 28px; max-width:1300px; }
+  .bar { display:flex; gap:10px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
+  button.b, a.b { background:var(--acc); color:#000; border:0; padding:8px 14px; border-radius:7px; cursor:pointer; font:inherit; font-weight:600; text-decoration:none; display:inline-block; }
+  button.g, a.g { background:var(--panel); color:var(--text); border:1px solid var(--line); padding:7px 12px; border-radius:7px; cursor:pointer; font:inherit; text-decoration:none; display:inline-block; }
+  button:disabled { opacity:.5; cursor:wait; }
+  input, textarea, select { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:8px 10px; font:inherit; }
+  textarea { width:100%; } .mono { font-family: ui-monospace, Menlo, monospace; font-size:12.5px; }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.4px; }
+  td a { color:var(--text); } .mute { color:var(--mute); font-size:12px; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:20px; font-size:12px; background:var(--panel); border:1px solid var(--line); }
+  .s-hi { color:var(--acc); font-weight:700; } .s-mid { color:var(--mid); font-weight:700; } .s-lo { color:var(--bad); font-weight:700; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; } .hide { display:none !important; }
+  @media (max-width: 800px) { .grid { grid-template-columns:1fr; } }
+  .big { font-size:42px; font-weight:800; letter-spacing:-1px; }
+  .tags span { display:inline-block; margin:2px 4px 2px 0; padding:2px 8px; border-radius:5px; font-size:12px; background:#22252a; }
+  .tags.bad span { background:#3a1f1c; color:#ffb3aa; }
+  .warn { background:#2c2414; border:1px solid #5a4a1e; color:#ffd98a; padding:10px 14px; border-radius:8px; margin-bottom:14px; }
+  #toast { position:fixed; bottom:20px; right:20px; background:var(--panel); border:1px solid var(--line); padding:12px 16px; border-radius:8px; max-width:440px; display:none; z-index:9; }
+  #auth { max-width:380px; margin:12vh auto; } #auth input { width:100%; margin-bottom:10px; }
+  .logo { font-size:30px; font-weight:800; letter-spacing:-1px; margin-bottom:4px; }
+  label.f { display:block; margin-bottom:12px; } label.f span { display:block; color:var(--mute); font-size:12px; margin-bottom:4px; } label.f input, label.f textarea { width:100%; }
+</style></head>
+<body>
+
+<!-- AUTH -->
+<div id="auth" class="hide">
+  <div class="logo">Job<span>Pilot</span></div>
+  <p class="mute">Finds jobs, tailors an ATS-safe one-page resume to each one, and runs your cold-email outreach.</p>
+  <div class="card">
+    <input id="ae" type="email" placeholder="Email" autocomplete="email">
+    <input id="ap" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+    <div class="bar" style="margin:4px 0 0"><button class="b" id="login">Log in</button><button class="g" id="signup">Create account</button></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hide">
+<header>
+  <h1>Job<span>Pilot</span></h1>
+  <nav>
+    <button data-t="jobs" class="on">Jobs</button><button data-t="tailor">Tailor a JD</button><button data-t="mail">Cold mail</button>
+    <button data-t="profile">Profile</button><button data-t="settings">Settings</button>
+  </nav>
+  <div id="status"></div>
+</header>
+<main>
+  <div id="onboard" class="card hide">
+    <h2 style="margin-top:0">Step 1: upload your resume</h2>
+    <p class="mute">We turn it into your master profile, the only source the app writes from. You review it once, then every resume is tailored from it. Nothing gets invented.</p>
+    <div class="bar"><input type="file" id="obfile" accept=".pdf,.docx,.txt"><button class="b" id="obgo">Import resume</button>
+      <button class="g" onclick="go('profile')">Or fill the template by hand</button></div>
+  </div>
+  <div id="pwarn" class="warn hide"></div>
+
+  <!-- JOBS -->
+  <section id="t-jobs">
+    <div class="bar">
+      <button class="b" id="discover">Find new jobs</button>
+      <label class="mute">Min ceiling <input id="minscore" type="number" value="0" style="width:70px"></label>
+      <select id="fstatus"><option value="">All statuses</option><option>new</option><option>tailored</option><option>autofilled</option><option>applied</option><option>interview</option><option>rejected</option><option>skipped</option></select>
+      <span class="mute" id="jobcount"></span>
+    </div>
+    <div class="mute" style="margin-bottom:10px">Ceiling = the best score your real profile can reach for that job. 85+ is ready to send. Filters (roles, location, companies) are in Settings.</div>
+    <table><thead><tr><th>Ceiling</th><th>Score</th><th>Role</th><th>Company</th><th>Location</th><th>ATS</th><th>Status</th><th></th></tr></thead><tbody id="jobrows"></tbody></table>
+  </section>
+
+  <!-- TAILOR -->
+  <section id="t-tailor" class="hide">
+    <div class="card">
+      <div class="bar"><input id="tt" placeholder="Job title" style="flex:1"><input id="tc" placeholder="Company" style="flex:1"><input id="tu" placeholder="Application URL (detects the ATS)" style="flex:2"></div>
+      <textarea id="tjd" rows="12" placeholder="Paste the full job description"></textarea>
+      <div class="bar" style="margin-top:10px"><button class="b" id="tgo">Tailor + score</button><span class="mute">Always one page. Nothing gets added that isn't in your profile.</span></div>
+    </div>
+    <div id="tres"></div>
+  </section>
+
+  <!-- MAIL -->
+  <section id="t-mail" class="hide">
+    <div class="card">
+      <div class="bar">
+        <input type="file" id="csv" accept=".csv"><button class="g" id="up">Upload CSV</button>
+        <button class="g" id="draft">Write drafts</button>
+        <button class="b" id="start">Start campaign</button><button class="g" id="stop">Pause</button>
+      </div>
+      <div class="mute">CSV columns: <b>email</b> (required), name, company, role. Drafts are written for review first, and nothing is sent until you hit Start.
+        Sends from your own Gmail on weekdays in your send window: 15/day on day 1, then +5/day up to your cap. Follow-ups go out on day 3 and day 7. Stops on a reply or bounce.</div>
+      <div class="mute" id="mailstatus" style="margin-top:6px"></div>
+    </div>
+    <table><thead><tr><th>Contact</th><th>Company / role</th><th>Status</th><th>Draft</th><th></th></tr></thead><tbody id="crows"></tbody></table>
+  </section>
+
+  <!-- PROFILE -->
+  <section id="t-profile" class="hide">
+    <div class="card">
+      <div class="bar"><input type="file" id="pfile" accept=".pdf,.docx,.txt"><button class="g" id="pimport">Re-import from resume</button>
+        <button class="b" id="psave">Save profile</button><span class="mute">Every resume is built only from this. Keep it true and complete.</span></div>
+      <textarea id="pyaml" class="mono" rows="34" spellcheck="false"></textarea>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="t-settings" class="hide">
+    <div class="grid">
+      <div class="card">
+        <h3 style="margin-top:0">Job search</h3>
+        <label class="f"><span>Role keywords (comma-separated, matched in job titles)</span><input id="s_title"></label>
+        <label class="f"><span>Exclude titles containing</span><input id="s_excl"></label>
+        <label class="f"><span>Locations</span><input id="s_loc"></label>
+        <label class="f"><span>Search queries (LinkedIn / Naukri listings via Google Jobs, max 3)</span><input id="s_q"></label>
+        <label class="f"><span>Extra Greenhouse boards (slugs)</span><input id="s_gh"></label>
+        <label class="f"><span>Extra Lever boards</span><input id="s_lv"></label>
+        <label class="f"><span>Extra Ashby boards</span><input id="s_as"></label>
+        <div class="mute" id="defboards" style="margin-bottom:10px"></div>
+        <div class="bar"><button class="b" id="ssave">Save</button><button class="g" id="checkboards">Check boards</button></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Cold mail (your Gmail)</h3>
+        <p class="mute">Use a Gmail <b>App Password</b>, not your normal password: Google Account → Security → 2-Step Verification → App passwords. It's stored encrypted and checked before saving.</p>
+        <label class="f"><span>Gmail address</span><input id="s_gaddr" type="email"></label>
+        <label class="f"><span>App password <span id="gconn"></span></span><input id="s_gpw" type="password" placeholder="16 characters"></label>
+        <label class="f"><span>Timezone</span><input id="s_tz" placeholder="Asia/Kolkata"></label>
+        <div class="bar"><label class="f" style="flex:1"><span>Send from</span><input id="s_from" placeholder="09:30"></label><label class="f" style="flex:1"><span>Until</span><input id="s_to" placeholder="18:00"></label>
+          <label class="f" style="flex:1"><span>Daily cap (max 60)</span><input id="s_cap" type="number"></label></div>
+        <button class="b" id="gsave">Save mail settings</button>
+        <hr style="border-color:var(--line);margin:20px 0">
+        <div class="mute" id="acct"></div><button class="g" id="logout" style="margin-top:8px">Log out</button>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+const api = async (u, o = {}) => { const r = await fetch(u, o); const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && !u.includes('/login')) { showAuth(); throw new Error('Please log in'); }
+  if (!r.ok) throw new Error(j.detail || r.statusText); return j; };
+const send = (m, u, body) => api(u, { method: m, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+const post = (u, b) => send('POST', u, b);
+const toast = m => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 7000); };
+const sc = v => v == null ? '<span class="mute">–</span>' : `<span class="${v >= 85 ? 's-hi' : v >= 70 ? 's-mid' : 's-lo'}">${Math.round(v)}</span>`;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const busy = async (btn, fn) => { btn.disabled = true; const t = btn.textContent; btn.textContent = '…'; try { await fn(); } catch (e) { toast(e.message); } btn.disabled = false; btn.textContent = t; };
+const csvList = s => s.split(',').map(x => x.trim()).filter(Boolean);
+let ME = null;
+
+function showAuth() { $('#auth').classList.remove('hide'); $('#app').classList.add('hide'); }
+async function boot() {
+  try { ME = await api('/api/me'); } catch { return showAuth(); }
+  $('#auth').classList.add('hide'); $('#app').classList.remove('hide');
+  renderMe(); loadJobs();
+}
+function renderMe() {
+  const d = (ok, l) => `<span><span class="dot ${ok ? 'ok' : ''}"></span>${l}</span>`;
+  $('#status').innerHTML = d(ME.server.claude, 'AI') + d(ME.server.aggregator, 'Job search') + d(ME.gmail, 'Gmail') +
+    `<span>Mail: ${ME.campaign} · ${ME.sent_today}/${ME.cap_today} today</span><span>${esc(ME.name || ME.email)}</span>`;
+  $('#onboard').classList.toggle('hide', ME.has_profile);
+  $('#pwarn').classList.toggle('hide', !ME.profile_warnings.length || !ME.has_profile);
+  $('#pwarn').innerHTML = 'Finish your profile: ' + ME.profile_warnings.map(esc).join(' · ') + ` <a href="#" onclick="go('profile');return false" style="color:inherit">Open profile →</a>`;
+  $('#mailstatus').textContent = ME.mail_status ? 'Last worker check: ' + ME.mail_status : '';
+  $('#acct').textContent = 'Signed in as ' + ME.email;
+}
+async function refreshMe() { ME = await api('/api/me'); renderMe(); }
+
+$('#login').onclick = e => busy(e.target, async () => { await post('/api/login', { email: $('#ae').value, password: $('#ap').value }); boot(); });
+$('#signup').onclick = e => busy(e.target, async () => { await post('/api/signup', { email: $('#ae').value, password: $('#ap').value }); boot(); });
+$('#ap').onkeydown = e => { if (e.key === 'Enter') $('#login').click(); };
+$('#logout').onclick = async () => { await post('/api/logout'); showAuth(); };
+
+window.go = t => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+  ['jobs', 'tailor', 'mail', 'profile', 'settings'].forEach(s => $('#t-' + s).classList.toggle('hide', s !== t));
+  $('#onboard').classList.toggle('hide', ME.has_profile || !['jobs', 'tailor', 'mail'].includes(t));
+  ({ mail: loadContacts, profile: loadProfile, settings: loadSettings, jobs: loadJobs })[t]?.();
+};
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.t));
+
+// ---- onboarding / profile
+async function importFile(input, btn) {
+  const f = input.files[0]; if (!f) return toast('Choose your resume file');
+  const fd = new FormData(); fd.append('f', f);
+  await busy(btn, async () => {
+    const r = await api('/api/profile/import', { method: 'POST', body: fd });
+    toast(r.ai ? 'Profile imported. Review it, then go find jobs.' : r.warnings[0]);
+    await refreshMe(); go('profile'); $('#pyaml').value = r.yaml;
+  });
+}
+$('#obgo').onclick = e => importFile($('#obfile'), e.target);
+$('#pimport').onclick = e => importFile($('#pfile'), e.target);
+async function loadProfile() { $('#pyaml').value = (await api('/api/profile')).yaml; }
+$('#psave').onclick = e => busy(e.target, async () => {
+  const r = await send('PUT', '/api/profile', { yaml: $('#pyaml').value }); $('#pyaml').value = r.yaml;
+  toast(r.warnings.length ? 'Saved. Still missing: ' + r.warnings.join(', ') : 'Saved. Job scores will refresh.'); refreshMe();
+});
+
+// ---- settings
+async function loadSettings() {
+  const s = await api('/api/settings');
+  $('#s_title').value = s.title_keywords.join(', '); $('#s_excl').value = s.exclude_title_keywords.join(', ');
+  $('#s_loc').value = s.location_keywords.join(', '); $('#s_q').value = s.search_queries.join(', ');
+  $('#s_gh').value = s.boards.greenhouse.join(', '); $('#s_lv').value = s.boards.lever.join(', '); $('#s_as').value = s.boards.ashby.join(', ');
+  $('#defboards').textContent = 'Included for everyone: ' + Object.entries(s.default_boards).map(([k, v]) => `${k}: ${(v || []).join(', ')}`).join(' · ');
+  $('#s_gaddr').value = s.gmail_address; $('#s_tz').value = s.timezone; $('#s_from').value = s.send_start; $('#s_to').value = s.send_end; $('#s_cap').value = s.mail_daily_cap;
+  $('#gconn').textContent = s.gmail_connected ? '(connected; leave blank to keep)' : '(not connected)';
+}
+$('#ssave').onclick = e => busy(e.target, async () => {
+  await send('PUT', '/api/settings', { title_keywords: csvList($('#s_title').value), exclude_title_keywords: csvList($('#s_excl').value),
+    location_keywords: csvList($('#s_loc').value), search_queries: csvList($('#s_q').value),
+    boards: { greenhouse: csvList($('#s_gh').value), lever: csvList($('#s_lv').value), ashby: csvList($('#s_as').value) } });
+  toast('Saved'); loadSettings();
+});
+$('#gsave').onclick = e => busy(e.target, async () => {
+  await send('PUT', '/api/settings', { gmail_address: $('#s_gaddr').value, gmail_app_password: $('#s_gpw').value, timezone: $('#s_tz').value,
+    send_start: $('#s_from').value, send_end: $('#s_to').value, mail_daily_cap: +$('#s_cap').value || 40 });
+  $('#s_gpw').value = ''; toast('Mail settings saved'); loadSettings(); refreshMe();
+});
+$('#checkboards').onclick = e => busy(e.target, async () => { const r = await api('/api/boards/check'); toast(r.map(b => `${b.slug}: ${b.ok ? b.jobs + ' jobs' : 'BROKEN'}`).join(' · ')); });
+
+// ---- jobs
+async function loadJobs() {
+  const js = await api(`/api/jobs?min_score=${$('#minscore').value || 0}&status=${$('#fstatus').value}`);
+  $('#jobcount').textContent = `${js.length} jobs`;
+  $('#jobrows').innerHTML = js.length ? js.map(j => `<tr>
+    <td>${sc(j.max_score)}</td><td>${sc(j.score)}</td>
+    <td><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a><div class="mute">${esc(j.source)}</div></td>
+    <td>${esc(j.company)}</td><td class="mute">${esc(j.location)}</td><td><span class="pill">${esc(j.ats)}</span></td>
+    <td><span class="pill">${esc(j.status)}</span></td>
+    <td style="white-space:nowrap">
+      <button class="g" onclick="tailorJob(${j.id}, this)">${j.resume_pdf ? 'Re-tailor' : 'Tailor'}</button>
+      ${j.resume_pdf ? `<a class="g" href="/api/file?id=${j.resume_pdf}">PDF</a> <a class="g" href="/api/file?id=${j.resume_docx}">DOCX</a>
+      ${ME.server.hosted ? '' : `<button class="b" onclick="applyJob(${j.id}, this)">Apply</button>`}` : ''}
+      <button class="g" onclick="setStatus(${j.id}, 'applied')" title="Mark applied">✓</button>
+      <button class="g" onclick="setStatus(${j.id}, 'skipped')" title="Skip">✕</button>
+    </td></tr>`).join('') : `<tr><td colspan="8" class="mute">${ME.has_profile ? 'No jobs yet. Hit "Find new jobs", or widen your filters in Settings.' : 'Upload your resume first.'}</td></tr>`;
+}
+window.tailorJob = (id, btn) => busy(btn, async () => { const r = await post(`/api/jobs/${id}/tailor`); toast(`Score ${r.score} (ceiling ${r.max_score}). ${r.verdict}`); loadJobs(); });
+window.applyJob = (id, btn) => busy(btn, async () => { const r = await post(`/api/jobs/${id}/apply`); toast(r.message); });
+window.setStatus = async (id, s) => { await post(`/api/jobs/${id}/status`, { status: s }); loadJobs(); };
+$('#discover').onclick = e => busy(e.target, async () => { const r = await post('/api/discover'); toast(`${r.new} new jobs (${r.seen} scanned).` + (r.errors.length ? ` ${r.errors.length} sources failed.` : '')); loadJobs(); });
+$('#minscore').onchange = loadJobs; $('#fstatus').onchange = loadJobs;
+
+// ---- tailor
+function renderResult(r) {
+  return `<div class="grid">
+    <div class="card"><div class="mute">ATS match</div><div class="big ${r.score >= 85 ? 's-hi' : r.score >= 70 ? 's-mid' : 's-lo'}">${r.score}%</div>
+      <div class="mute">Ceiling ${r.max_score}% · keywords ${r.keyword_coverage}% · title ${r.title_match}% · ${r.pages} page, ${r.font}pt</div>
+      <p>${esc(r.verdict)}</p>
+      <div class="bar"><a class="b" href="/api/file?id=${r.pdf}">Download PDF</a><a class="g" href="/api/file?id=${r.docx}">Download DOCX</a></div></div>
+    <div class="card"><div class="mute">Detected ATS</div><div style="font-size:20px;font-weight:700">${esc(r.ats)}</div>
+      <p>${esc(r.ats_rule.notes)}</p><p class="mute">Upload: <b>${r.ats_rule.format.toUpperCase()}</b></p></div>
+  </div>
+  <div class="card"><div class="mute">Matched keywords</div><div class="tags">${r.matched.map(k => `<span>${esc(k)}</span>`).join('')}</div>
+    <div class="mute" style="margin-top:10px">Gaps: the JD wants these and your profile doesn't have them. Not added. Add them to your profile only if true.</div>
+    <div class="tags bad">${r.gaps.map(k => `<span>${esc(k)}</span>`).join('') || '<span>none</span>'}</div>
+    ${r.rejected_edits.length ? `<div class="mute" style="margin-top:10px">${r.rejected_edits.length} AI edits blocked for adding unverified claims.</div>` : ''}
+    <div class="mute" style="margin-top:6px">${esc(r.log.join(' → '))}</div></div>`;
+}
+$('#tgo').onclick = e => busy(e.target, async () => {
+  if (!$('#tjd').value.trim()) return toast('Paste a JD first');
+  const r = await post('/api/tailor', { jd: $('#tjd').value, title: $('#tt').value, company: $('#tc').value, url: $('#tu').value });
+  $('#tres').innerHTML = renderResult(r);
+});
+
+// ---- mail
+async function loadContacts() {
+  refreshMe();
+  const cs = await api('/api/contacts');
+  $('#crows').innerHTML = cs.map(c => `<tr>
+    <td>${esc(c.name)}<div class="mute">${esc(c.email)}</div></td><td>${esc(c.company)}<div class="mute">${esc(c.role)}</div></td>
+    <td><span class="pill">${esc(c.status)}</span><div class="mute">step ${c.step}/3${c.next_send_at ? ' · next ' + new Date(c.next_send_at).toLocaleString() : ''}</div></td>
+    <td style="width:45%">${c.body ? `<input style="width:100%;margin-bottom:4px" value="${esc(c.subject)}" id="s${c.id}"><textarea rows="5" id="b${c.id}">${esc(c.body)}</textarea>
+      ${c.status === 'draft' ? `<button class="g" onclick="saveC(${c.id})">Save edit</button>` : ''}` : '<span class="mute">no draft yet</span>'}</td>
+    <td><button class="g" onclick="stopC(${c.id})">Stop</button></td></tr>`).join('');
+}
+window.saveC = async id => { await send('PUT', `/api/contacts/${id}`, { subject: $('#s' + id).value, body: $('#b' + id).value }); toast('Saved'); };
+window.stopC = async id => { await send('DELETE', `/api/contacts/${id}`); loadContacts(); };
+$('#up').onclick = e => busy(e.target, async () => {
+  const f = $('#csv').files[0]; if (!f) return toast('Pick a CSV'); const fd = new FormData(); fd.append('f', f);
+  const r = await api('/api/contacts/upload', { method: 'POST', body: fd }); toast(`Added ${r.added}. Skipped ${r.skipped.length}.`); loadContacts();
+});
+$('#draft').onclick = e => busy(e.target, async () => { const r = await post('/api/contacts/draft'); toast(`Drafted ${r.drafted}. Review them below.`); loadContacts(); });
+$('#start').onclick = e => busy(e.target, async () => { if (!confirm('Queue all drafts and start sending from your Gmail?')) return; const r = await post('/api/campaign/start'); toast(`Queued ${r.queued}. Sending in your window, paced.`); loadContacts(); });
+$('#stop').onclick = e => busy(e.target, async () => { await post('/api/campaign/stop'); toast('Paused'); refreshMe(); });
+
+boot(); setInterval(() => ME && refreshMe().catch(() => {}), 30000);
+</script>
+</body></html>

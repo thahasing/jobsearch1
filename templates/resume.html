@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  /* ATS-safe: single column, real text, no tables/icons/images, standard headings */
+  @page { size: A4; margin: {{ margin }}in; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: {{ font }}pt; line-height: 1.28; color: #111; margin: 0; }
+  h1 { font-size: {{ font + 7 }}pt; margin: 0; }
+  .headline { font-size: {{ font + 1 }}pt; font-weight: bold; margin: 1pt 0; }
+  .contact { margin-bottom: 4pt; }
+  h2 { font-size: {{ font + 1 }}pt; text-transform: uppercase; border-bottom: 0.8pt solid #111;
+       margin: 6pt 0 3pt; padding-bottom: 1pt; letter-spacing: .3pt; }
+  .row { display: flex; justify-content: space-between; font-weight: bold; }
+  .sub { font-style: italic; }
+  ul { margin: 1pt 0 3pt 14pt; padding: 0; }
+  li { margin: 0 0 1pt 0; }
+  p { margin: 0 0 2pt 0; }
+  .item { margin-bottom: 3pt; }
+</style></head>
+<body>
+  <h1>{{ r.name }}</h1>
+  <div class="headline">{{ r.headline }}</div>
+  <div class="contact">{{ contact_line }}</div>
+
+  <h2>Summary</h2>
+  <p>{{ r.summary }}</p>
+
+  <h2>Experience</h2>
+  {% for e in r.experience if e.bullets %}
+  <div class="item">
+    <div class="row"><span>{{ e.title }}, {{ e.company }}</span><span>{{ e.start }} – {{ e.end }}</span></div>
+    <ul>{% for b in e.bullets %}<li>{{ b.text }}</li>{% endfor %}</ul>
+  </div>
+  {% endfor %}
+
+  {% if r.projects %}
+  <h2>Projects</h2>
+  {% for pr in r.projects %}
+  <div class="item"><p><b>{{ pr.name }}</b> ({{ pr.tech|join(', ') }}): {{ pr.text }}</p></div>
+  {% endfor %}
+  {% endif %}
+
+  <h2>Skills</h2>
+  {% for cat, items in r.skills.items() if items %}
+  <p><b>{{ cat }}:</b> {{ items|join(', ') }}</p>
+  {% endfor %}
+
+  <h2>Education</h2>
+  {% for ed in r.education %}
+  <div class="row"><span>{{ ed.degree }}, {{ ed.school }}</span><span>{{ ed.year }}</span></div>
+  {% endfor %}
+
+  {% if r.certifications %}
+  <h2>Certifications</h2>
+  {% for c in r.certifications %}<p>{{ c }}</p>{% endfor %}
+  {% endif %}
+
+  {% if r.show_languages and r.languages %}
+  <h2>Languages</h2>
+  <p>{{ r.languages|join(', ') }}</p>
+  {% endif %}
+</body></html>
